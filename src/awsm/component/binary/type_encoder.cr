@@ -1,20 +1,27 @@
 require "./writer"
 require "./type_decoder"
 
+# Binary encoding and decoding primitives for the WebAssembly Component Model.
+#
+# ```
+# writer = Awsm::Component::Binary::ComponentWriter.new
+# Awsm::Component::Binary::TypeEncoder.new(writer).encode_valtype(valtype)
+# ```
 module Awsm::Component::Binary
-  # Encoder for component value types to binary format.
+  # Encoder for WebAssembly Component Model value types to binary format.
   #
-  # Encodes component type AST structures into their binary representation.
-  # This is the inverse operation of `TypeDecoder`.
+  # Encodes component type AST structures (primitives, records, variants, lists,
+  # tuples, flags, enums, options, results, and resource handles) into their
+  # binary representation. This is the inverse of `TypeDecoder`.
   #
   # ## Usage
   #
   # ```
   # io = IO::Memory.new
-  # writer = ComponentWriter.new(io)
-  # encoder = TypeEncoder.new(writer)
+  # writer = Awsm::Component::Binary::ComponentWriter.new(io)
+  # encoder = Awsm::Component::Binary::TypeEncoder.new(writer)
   #
-  # # Encode a string type
+  # # Encode a primitive string type
   # encoder.encode_valtype(PrimitiveType::String)
   #
   # # Encode a record type
@@ -27,10 +34,24 @@ module Awsm::Component::Binary
   class TypeEncoder
     @writer : ComponentWriter
 
+    # Creates a new `TypeEncoder` that writes encoded types to `@writer`.
     def initialize(@writer : ComponentWriter)
     end
 
-    # Encode a component value type
+    # Encodes a single component value `type` to the underlying writer.
+    #
+    # Writes the leading `ComponentValType` opcode byte followed by any
+    # type-specific payload, recursively encoding nested types as needed.
+    #
+    # Raises if `type` is not a supported `ComponentType` subclass. Returns `nil`.
+    #
+    # ```
+    # io = IO::Memory.new
+    # encoder = Awsm::Component::Binary::TypeEncoder.new(
+    #   Awsm::Component::Binary::ComponentWriter.new(io)
+    # )
+    # encoder.encode_valtype(ListType.new(PrimitiveType::U8))
+    # ```
     def encode_valtype(type : ComponentType) : Nil
       case type
       # Primitive types

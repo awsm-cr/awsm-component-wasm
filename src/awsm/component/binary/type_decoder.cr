@@ -1,39 +1,59 @@
 require "awsm-component-ast"
 require "./reader"
 
+# Binary encoding and decoding primitives for the WebAssembly Component Model.
+#
+# ```
+# reader = Awsm::Component::Binary::ComponentReader.new(bytes)
+# valtype = Awsm::Component::Binary::TypeDecoder.new(reader).decode_valtype
+# ```
 module Awsm::Component::Binary
-  # Decoder for component value types from binary format.
+  # Decoder for WebAssembly Component Model value types from binary format.
   #
   # Decodes component types from their binary representation into AST structures.
-  # Component types include primitives, compound types (records, variants), and
-  # parameterized types (lists, options, results).
+  # Component types include primitives, compound types (records, variants, tuples,
+  # flags, enums), parameterized types (lists, options, results), and resource
+  # handles (`own`, `borrow`).
   #
   # ## Type Encoding
   #
   # Each type starts with a single-byte opcode (from `ComponentValType`),
   # followed by type-specific data:
   #
-  # - **Primitives**: Just the opcode (e.g., `0x7f` for bool)
-  # - **Records**: Opcode + vector of (name, type) pairs
-  # - **Variants**: Opcode + vector of (name, optional type) pairs
+  # - **Primitives**: Just the opcode (e.g., `0x7f` for `bool`)
+  # - **Records**: Opcode + vector of `(name, type)` pairs
+  # - **Variants**: Opcode + vector of `(name, optional type)` pairs
   # - **Lists**: Opcode + element type
-  # - **Options**: Opcode + some type
-  # - **Results**: Opcode + ok type + error type
+  # - **Options**: Opcode + inner `some` type
+  # - **Results**: Opcode + `ok` type + `error` type
   #
   # ## Usage
   #
   # ```
-  # reader = ComponentReader.new(bytes)
-  # decoder = TypeDecoder.new(reader)
-  # type = decoder.decode_valtype
+  # reader = Awsm::Component::Binary::ComponentReader.new(Bytes[0x73])
+  # decoder = Awsm::Component::Binary::TypeDecoder.new(reader)
+  # valtype = decoder.decode_valtype # => PrimitiveType::String
   # ```
   class TypeDecoder
     @reader : ComponentReader
 
+    # Creates a new `TypeDecoder` that reads encoded types from `@reader`.
     def initialize(@reader : ComponentReader)
     end
 
-    # Decode a component value type
+    # Decodes a single component value type from the underlying reader.
+    #
+    # Reads the leading `ComponentValType` opcode byte and recursively decodes
+    # any nested types for compound or parameterized types.
+    #
+    # Returns the decoded `ComponentType`. Raises `ComponentError` if an
+    # unsupported opcode is encountered.
+    #
+    # ```
+    # reader = Awsm::Component::Binary::ComponentReader.new(Bytes[0x70, 0x73])
+    # decoder = Awsm::Component::Binary::TypeDecoder.new(reader)
+    # list_type = decoder.decode_valtype # => ListType(PrimitiveType::String)
+    # ```
     def decode_valtype : ComponentType
       opcode_byte = @reader.read_byte
       opcode = ComponentValType.from_value(opcode_byte)

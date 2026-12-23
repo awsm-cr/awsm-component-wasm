@@ -1,33 +1,44 @@
 require "awsm-wasm"
 
+# Binary encoding and decoding primitives for the WebAssembly Component Model.
+#
+# ```
+# writer = Awsm::Component::Binary::ComponentWriter.new
+# writer.write_component_preamble
+# ```
 module Awsm::Component::Binary
-  # Binary writer for WebAssembly Component Model binary format.
+  # Binary writer for the WebAssembly Component Model binary format.
   #
-  # Extends the core WebAssembly binary writer with component-specific
-  # writing methods. Handles encoding of component preamble, sections,
-  # types, and other component-specific structures.
+  # Extends `Awsm::Binary::Writer` with component-specific encoding helpers.
+  # Handles writing the component preamble, section IDs, length-prefixed vectors,
+  # value type opcodes, alias kinds, and canonical ABI options.
   #
   # ## Usage
   #
   # ```
   # io = IO::Memory.new
-  # writer = ComponentWriter.new(io)
+  # writer = Awsm::Component::Binary::ComponentWriter.new(io)
   # writer.write_component_preamble
-  # writer.write_component_section_id(ComponentSectionId::Type)
-  # writer.write_u32(section_size)
-  # # ... write section contents
+  # writer.write_component_section_id(Awsm::Component::Binary::ComponentSectionId::Type)
+  # writer.write_u32(0_u32)
   # ```
   class ComponentWriter < Awsm::Binary::Writer
-    # Component magic and version constants
-    MAGIC_NUMBER      = 0x6D736100_u32 # Same as core WASM: 0x00 0x61 0x73 0x6D
-    COMPONENT_VERSION =       0x0d_u32 # Pre-standard version
-    COMPONENT_LAYER   =       0x01_u32 # Layer 1 = component (vs layer 0 = module)
+    # Component magic number (`0x00 0x61 0x73 0x6D`, identical to core WASM).
+    MAGIC_NUMBER = 0x6D736100_u32
+    # Pre-standard Component Model binary format version (`0x0d`).
+    COMPONENT_VERSION = 0x0d_u32
+    # Component binary layer identifier (`0x01` for components vs `0x00` for core modules).
+    COMPONENT_LAYER = 0x01_u32
 
+    # Creates a new `ComponentWriter` targeting the given `io` stream.
     def initialize(io : IO)
       super(io)
     end
 
-    # Write component preamble (magic + version + layer)
+    # Writes the 12-byte component binary preamble (magic, version, and layer)
+    # as three raw little-endian `UInt32` values.
+    #
+    # Returns `nil`.
     def write_component_preamble : Nil
       # Magic bytes (same as core WASM) - raw little-endian u32
       write_u32_le(MAGIC_NUMBER)
@@ -39,12 +50,23 @@ module Awsm::Component::Binary
       write_u32_le(COMPONENT_LAYER)
     end
 
-    # Write component section ID
+    # Writes a single-byte `ComponentSectionId` tag (`id`) to the stream.
+    #
+    # Returns `nil`.
     def write_component_section_id(id : ComponentSectionId) : Nil
       write_byte(id.value)
     end
 
-    # Write a vector (length-prefixed array)
+    # Writes a length-prefixed vector of `items` to the stream.
+    #
+    # Encodes `items.size` as an unsigned LEB128 `UInt32`, then yields each
+    # element to the given block to encode its payload.
+    #
+    # Returns `nil`.
+    #
+    # ```
+    # writer.write_vector(["a", "b"]) { |name| writer.write_name(name) }
+    # ```
     def write_vector(items : Array(T), &block : T -> Nil) : Nil forall T
       write_u32(items.size.to_u32)
       items.each do |item|
@@ -52,12 +74,16 @@ module Awsm::Component::Binary
       end
     end
 
-    # Write component value type opcode
+    # Writes a single-byte `ComponentValType` `opcode` to the stream.
+    #
+    # Returns `nil`.
     def write_component_valtype_opcode(opcode : ComponentValType) : Nil
       write_byte(opcode.value)
     end
 
-    # Write alias kind
+    # Writes the 1-byte binary encoding for a `ComponentAST::AliasKind` (`kind`).
+    #
+    # Raises if `kind` is not a recognized alias kind. Returns `nil`.
     def write_alias_kind(kind : ComponentAST::AliasKind) : Nil
       kind_byte = case kind
                   when .core_module?
@@ -80,7 +106,13 @@ module Awsm::Component::Binary
       write_byte(kind_byte)
     end
 
-    # Write canonical option
+    # Writes a canonical ABI `option` and its optional trailing `index`.
+    #
+    # For options that carry an index (`Memory`, `Realloc`, `PostReturn`),
+    # encodes `index` (defaulting to `0_u32` when `nil`) as an unsigned LEB128
+    # `UInt32` immediately after the option opcode.
+    #
+    # Raises if `option` is not a recognized canonical option. Returns `nil`.
     def write_canonical_option(option : ComponentAST::CanonicalOption, index : UInt32? = nil) : Nil
       opcode = case option
                when .utf8?

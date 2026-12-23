@@ -2,44 +2,62 @@ require "./reader"
 require "./type_decoder"
 require "awsm-component-ast"
 
+# Binary encoding and decoding primitives for the WebAssembly Component Model.
+#
+# ```
+# component = Awsm::Component::Binary::Parser.new(bytes).parse
+# ```
 module Awsm::Component::Binary
-  # Parser for WebAssembly Component Model binary format.
+  # Parser for the WebAssembly Component Model binary format.
   #
   # Parses a complete component binary into a `ComponentAST::Component` structure.
-  # The parser handles all component sections including modules, instances, types,
-  # canonicals, imports, and exports.
+  # Handles all component sections including core modules, instances, aliases,
+  # types, canonicals, start functions, imports, exports, values, and nested
+  # components.
   #
   # ## Parsing Process
   #
   # 1. Validate the component preamble (magic, version, layer)
   # 2. Read sections sequentially until EOF
-  # 3. For each section, parse according to section type
-  # 4. Build up the component AST structure
+  # 3. Parse each section according to its `ComponentSectionId` and verify exact byte consumption
+  # 4. Return the populated `ComponentAST::Component`
   #
   # ## Usage
   #
   # ```
-  # bytes = File.read("component.wasm")
-  # parser = Parser.new(bytes)
+  # bytes = File.read("component.wasm").to_slice
+  # parser = Awsm::Component::Binary::Parser.new(bytes)
   # component = parser.parse
   #
-  # # Access parsed data
   # puts "Imports: #{component.imports.size}"
   # puts "Exports: #{component.exports.size}"
   # ```
   #
   # ## Error Handling
   #
-  # Raises `ComponentError` if the binary is malformed or contains
+  # Raises `Awsm::Error::InvalidMagic` on a bad magic header, or `ComponentError`
+  # if the binary is malformed, has mismatched section sizes, or contains
   # unsupported features.
   class Parser
     @reader : ComponentReader
 
+    # Creates a new `Parser` over the raw component binary `bytes`.
     def initialize(bytes : Bytes)
       @reader = ComponentReader.new(bytes)
     end
 
-    # Parse a component binary
+    # Parses the entire component binary from the reader.
+    #
+    # Validates the component preamble and decodes every section until EOF,
+    # verifying that each section consumes its exact declared byte size.
+    #
+    # Returns the parsed `ComponentAST::Component`. Raises `Awsm::Error::InvalidMagic`
+    # or `ComponentError` on malformed input.
+    #
+    # ```
+    # bytes = File.read("component.wasm").to_slice
+    # component = Awsm::Component::Binary::Parser.new(bytes).parse
+    # ```
     def parse : ComponentAST::Component
       # Validate preamble (magic + version + layer)
       @reader.validate_component_preamble

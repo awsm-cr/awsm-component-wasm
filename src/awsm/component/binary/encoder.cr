@@ -2,42 +2,64 @@ require "./writer"
 require "./type_encoder"
 require "awsm-component-ast"
 
+# Binary encoding and decoding primitives for the WebAssembly Component Model.
+#
+# ```
+# bytes = Awsm::Component::Binary::Encoder.encode(component)
+# ```
 module Awsm::Component::Binary
   # Encoder for WebAssembly Component Model binaries.
   #
   # Encodes a `ComponentAST::Component` structure into a valid component binary.
-  # The encoder handles all sections and ensures proper ordering and encoding.
+  # Handles all component sections, proper length-prefixing, and recursive
+  # encoding of nested components.
   #
   # ## Encoding Process
   #
-  # 1. Write component preamble (magic + version + layer)
-  # 2. Write each section with proper size prefix
+  # 1. Write the component preamble (magic + version + layer)
+  # 2. Write each non-empty section with its LEB128 size prefix
   # 3. Recursively encode nested components
-  # 4. Return complete binary
+  # 4. Return the complete binary or write it to the target `IO`
   #
   # ## Usage
   #
   # ```
   # component = ComponentAST::Component.new
-  # # ... build component structure
-  # bytes = Encoder.encode(component)
+  # bytes = Awsm::Component::Binary::Encoder.encode(component)
   # File.write("output.wasm", bytes)
   # ```
   #
-  # The encoder produces binaries compatible with the Component Model specification.
+  # Produces binaries compatible with the WebAssembly Component Model specification.
   module Encoder
     extend self
 
-    # Encode a component to bytes.
+    # Encodes `component` into a newly allocated `Bytes` slice.
     #
-    # Returns a `Bytes` object containing the complete component binary.
+    # Writes the component preamble and all populated sections into an in-memory
+    # buffer and returns the resulting `Bytes`.
+    #
+    # ```
+    # component = ComponentAST::Component.new
+    # bytes = Awsm::Component::Binary::Encoder.encode(component)
+    # ```
     def encode(component : ComponentAST::Component) : Bytes
       io = IO::Memory.new
       encode(component, io)
       io.to_slice
     end
 
-    # Encode a component to IO
+    # Encodes `component` directly to the given `io` stream.
+    #
+    # Writes the 12-byte component preamble followed by all non-empty sections
+    # (core modules, core instances, core types, nested components, instances,
+    # aliases, types, canonicals, start, imports, exports, and values).
+    #
+    # Returns `nil`.
+    #
+    # ```
+    # io = IO::Memory.new
+    # Awsm::Component::Binary::Encoder.encode(component, io)
+    # ```
     def encode(component : ComponentAST::Component, io : IO) : Nil
       writer = ComponentWriter.new(io)
 
