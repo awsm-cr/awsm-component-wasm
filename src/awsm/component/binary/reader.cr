@@ -98,5 +98,4 @@ module Awsm::Component::Binary
     Export       = 11 # Exports
     Value        = 12 # Data values (gated feature)
   end
-
 end

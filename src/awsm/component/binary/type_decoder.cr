@@ -169,5 +169,4 @@ module Awsm::Component::Binary
       BorrowType.new(resource_idx)
     end
   end
-
 end
