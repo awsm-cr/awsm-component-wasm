@@ -1,0 +1,15 @@
+name: awsm-component-wasm
+version: 0.1.0
+
+authors:
+  - Stephen Belanger <admin@stephenbelanger.com>
+
+crystal: '>= 1.18.2'
+
+dependencies:
+  awsm-component-ast:
+    github: awsm-cr/awsm-component-ast
+  awsm-wasm:
+    github: awsm-cr/awsm-wasm
+
+license: MIT

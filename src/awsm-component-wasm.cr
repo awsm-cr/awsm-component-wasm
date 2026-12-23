@@ -1,0 +1,8 @@
+require "awsm-component-ast"
+require "awsm-wasm"
+require "./awsm/component/binary/reader"
+require "./awsm/component/binary/writer"
+require "./awsm/component/binary/type_decoder"
+require "./awsm/component/binary/type_encoder"
+require "./awsm/component/binary/parser"
+require "./awsm/component/binary/encoder"
