@@ -31,6 +31,7 @@ module Awsm::Component::Binary
   # ])
   # encoder.encode_valtype(record)
   # ```
+  # :nodoc:
   class TypeEncoder
     @writer : ComponentWriter
 

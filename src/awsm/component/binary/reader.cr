@@ -127,6 +127,7 @@ module Awsm::Component::Binary
   # section_id.value                                                      # => 7_u8
   # Awsm::Component::Binary::ComponentSectionId.from_value(10_u8).import? # => true
   # ```
+  # :nodoc:
   enum ComponentSectionId : UInt8
     Custom       =  0 # Custom metadata
     CoreModule   =  1 # Core WASM modules

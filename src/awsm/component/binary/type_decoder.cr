@@ -34,6 +34,7 @@ module Awsm::Component::Binary
   # decoder = Awsm::Component::Binary::TypeDecoder.new(reader)
   # valtype = decoder.decode_valtype # => PrimitiveType::String
   # ```
+  # :nodoc:
   class TypeDecoder
     @reader : ComponentReader
 
