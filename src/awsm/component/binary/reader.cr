@@ -1,145 +1,144 @@
-# Binary format reader, writer, parser, and encoder for the WebAssembly
-# Component Model.
-#
-# Provides low-level binary primitives (`ComponentReader`, `ComponentWriter`),
-# value type codecs (`TypeDecoder`, `TypeEncoder`), and full component
-# binary serialization (`Parser`, `Encoder`).
-#
-# ```
-# component = ComponentAST::Component.new
-# bytes = Awsm::Component::Binary::Encoder.encode(component)
-# parsed = Awsm::Component::Binary::Parser.new(bytes).parse
-# ```
 module Awsm::Component::Binary
-  # Binary reader for the WebAssembly Component Model binary format.
+  # Cursor over a part of the input. Every read checks its bounds and raises
+  # `Awsm::Error::ParseError` with the offset in the whole input.
   #
-  # Extends `Awsm::Binary::Reader` with component-specific functionality.
-  # The component binary format uses the same basic encoding as core WebAssembly
-  # (LEB128 integers, UTF-8 strings) but with a distinct preamble and section structure.
-  #
-  # ## Component Binary Format
-  #
-  # A component binary starts with:
-  # - **Magic number**: `0x00 0x61 0x73 0x6D` (same as core WASM: `"\0asm"`)
-  # - **Version**: `0x0d 0x00 0x00 0x00` (13 in little-endian, pre-standard)
-  # - **Layer**: `0x01 0x00 0x00 0x00` (1 for component, 0 for core module)
-  #
-  # After the preamble comes a series of sections, each with:
-  # - Section ID (1 byte)
-  # - Section size (`u32` LEB128)
-  # - Section payload (`size` bytes)
-  #
-  # ## Usage
-  #
-  # ```
-  # bytes = File.read("component.wasm").to_slice
-  # reader = Awsm::Component::Binary::ComponentReader.new(bytes)
-  # reader.validate_component_preamble # Raises if invalid
-  # section_id = reader.read_component_section_id
-  # ```
-  class ComponentReader < Awsm::Binary::Reader
-    # Component magic number (`0x00 0x61 0x73 0x6D`, identical to core WASM).
-    MAGIC_NUMBER = 0x6D736100_u32
-    # Pre-standard Component Model binary format version (`0x0d`).
-    COMPONENT_VERSION = 0x0d_u32
-    # Component binary layer identifier (`0x01` for components vs `0x00` for core modules).
-    COMPONENT_LAYER = 0x01_u32
-
-    # Creates a new `ComponentReader` over the given raw `bytes`.
-    #
-    # Reads directly from `bytes`, which must not be mutated while parsing.
-    def initialize(bytes : Bytes)
-      super(bytes)
-    end
-
-    # Validates the 12-byte component binary preamble (magic, version, and layer).
-    #
-    # Reads three little-endian `UInt32` values from the stream and verifies
-    # they match `MAGIC_NUMBER`, `COMPONENT_VERSION`, and `COMPONENT_LAYER`.
-    #
-    # Raises `Awsm::Error::InvalidMagic` if the magic number is invalid, or
-    # `ComponentError` if the version or layer does not match. Returns `nil`.
-    def validate_component_preamble : Nil
-      # Magic bytes (same as core WASM) - raw little-endian u32
-      magic = read_u32_le
-      if magic != MAGIC_NUMBER
-        raise Awsm::Error::InvalidMagic.new
-      end
-
-      # Version (0x0d for pre-standard components) - raw little-endian u32
-      version = read_u32_le
-      if version != COMPONENT_VERSION
-        raise ComponentError.new("Unsupported component version: 0x#{version.to_s(16)}, expected 0x#{COMPONENT_VERSION.to_s(16)}")
-      end
-
-      # Layer (0x01 for components) - raw little-endian u32
-      layer = read_u32_le
-      if layer != COMPONENT_LAYER
-        raise ComponentError.new("Expected component layer 0x#{COMPONENT_LAYER.to_s(16)}, got 0x#{layer.to_s(16)}")
-      end
-    end
-
-    # Reads a single byte and converts it into a `ComponentSectionId`.
-    #
-    # Returns the decoded `ComponentSectionId`. Raises `ArgumentError` if the
-    # byte does not correspond to a known section ID.
-    def read_component_section_id : ComponentSectionId
-      id = read_byte
-      ComponentSectionId.from_value(id)
-    end
-
-    # Reads a length-prefixed vector of elements using the given block.
-    #
-    # First reads an unsigned LEB128 `UInt32` element count, then invokes the
-    # block that many times to decode each element.
-    #
-    # Returns an `Array(T)` containing the decoded elements.
-    #
-    # ```
-    # names = reader.read_vec { reader.read_name }
-    # ```
-    def read_vec(& : -> T) : Array(T) forall T
-      count = read_u32
-      Array(T).new(count.to_i32) do
-        yield
-      end
-    end
-  end
-
-  # Section identifiers for the WebAssembly Component Model binary format.
-  #
-  # Each section has a unique 1-byte ID that precedes its LEB128 size and payload.
-  # Sections may appear in any order, and most section types may appear multiple
-  # times (except for start sections).
-  #
-  # ## Section Order
-  #
-  # While sections can appear in any order, there are dependencies:
-  # - Type definitions must come before items that reference them
-  # - Imports must be resolved before instantiation
-  # - Canonicals reference both types and core functions
-  #
-  # ## Usage
-  #
-  # ```
-  # section_id = Awsm::Component::Binary::ComponentSectionId::Type
-  # section_id.value                                                      # => 7_u8
-  # Awsm::Component::Binary::ComponentSectionId.from_value(10_u8).import? # => true
-  # ```
   # :nodoc:
-  enum ComponentSectionId : UInt8
-    Custom       =  0 # Custom metadata
-    CoreModule   =  1 # Core WASM modules
-    CoreInstance =  2 # Core module instances
-    CoreType     =  3 # Core module types
-    Component    =  4 # Nested components
-    Instance     =  5 # Component instances
-    Alias        =  6 # Outer scope references
-    Type         =  7 # Component types
-    Canonical    =  8 # Canonical ABI adapters
-    Start        =  9 # Start function
-    Import       = 10 # Imports
-    Export       = 11 # Exports
-    Value        = 12 # Data values (gated feature)
+  class Reader
+    @position = 0
+
+    def initialize(@bytes : Bytes, @base : Int32 = 0)
+    end
+
+    # Position in the whole input.
+    def offset : Int32
+      @base + @position
+    end
+
+    def eof? : Bool
+      @position == @bytes.size
+    end
+
+    def remaining : Int32
+      @bytes.size - @position
+    end
+
+    def fail(message : String) : NoReturn
+      raise ::Awsm::Error::ParseError.new("#{message} (at offset 0x#{offset.to_s(16)})")
+    end
+
+    def peek : UInt8
+      fail("unexpected end") if eof?
+      @bytes[@position]
+    end
+
+    def byte : UInt8
+      value = peek
+      @position += 1
+      value
+    end
+
+    def bytes(count : Int) : Bytes
+      fail("unexpected end") if count > remaining
+      slice = @bytes[@position, count]
+      @position += count.to_i32
+      slice
+    end
+
+    # Requires the byte to come next.
+    def expect(value : UInt8, what : String) : Nil
+      actual = peek
+      fail("invalid byte 0x#{actual.to_s(16)} for #{what}") unless actual == value
+      @position += 1
+    end
+
+    # Decodes a byte as a member of an enum.
+    def enum_byte(type : T.class, what : String) : T forall T
+      value = peek
+      member = T.from_value?(value) || fail("invalid leading byte 0x#{value.to_s(16)} for #{what}")
+      @position += 1
+      member
+    end
+
+    # A byte that is 0 or 1.
+    def flag(what : String) : Bool
+      value = peek
+      fail("invalid leading byte 0x#{value.to_s(16)} for #{what}") if value > 1
+      @position += 1
+      value == 1
+    end
+
+    # An unsigned LEB128 number of the given width.
+    def unsigned(bits : Int32) : UInt64
+      result = 0_u64
+      shift = 0
+      loop do
+        value = byte
+        left = bits - shift
+        fail(left > 0 ? "integer too large" : "integer representation too long") if left < 7 && (left <= 0 || (value & 0x7f) >> left != 0 || value & 0x80 != 0)
+        result |= (value & 0x7f).to_u64 << shift
+        return result if value & 0x80 == 0
+        shift += 7
+      end
+    end
+
+    # A signed LEB128 number of the given width.
+    def signed(bits : Int32) : Int64
+      result = 0_i64
+      shift = 0
+      loop do
+        value = byte
+        left = bits - shift
+        if left < 7
+          # What does not fit must repeat the sign, and nothing may follow.
+          rest = (value << 1).to_i8! >> left
+          fail("integer representation too long") if left <= 0 || value & 0x80 != 0
+          fail("integer too large") unless rest == 0 || rest == -1
+        end
+        result |= (value & 0x7f).to_i64 << shift
+        shift += 7
+        next unless value & 0x80 == 0
+        result |= -1_i64 << shift if shift < 64 && value & 0x40 != 0
+        return result
+      end
+    end
+
+    def u32 : UInt32
+      unsigned(32).to_u32
+    end
+
+    def name : String
+      size = u32
+      text = String.new(bytes(size))
+      fail("malformed UTF-8 encoding") unless text.valid_encoding?
+      text
+    end
+
+    # A length-prefixed sequence. Elements take at least a byte each, which
+    # bounds the length before anything is allocated.
+    def vector(& : -> T) : Array(T) forall T
+      count = u32
+      fail("unexpected end: length out of bounds") if count > remaining
+      Array(T).new(count) { yield }
+    end
+
+    # An optional item, preceded by a byte telling whether it is there.
+    def optional(what : String, & : -> T) : T? forall T
+      flag(what) ? yield : nil
+    end
+
+    # A size-prefixed part as a reader of its own.
+    def sized : Reader
+      size = u32
+      start = offset
+      Reader.new(bytes(size), start)
+    end
+
+    # Runs the block with a reader of the core binary format at this position.
+    def core(& : ::Awsm::Binary::Reader -> T) : T forall T
+      reader = ::Awsm::Binary::Reader.new(@bytes[@position..])
+      result = yield reader
+      @position += reader.position.to_i32
+      result
+    end
   end
 end
