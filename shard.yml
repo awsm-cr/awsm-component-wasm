@@ -11,5 +11,7 @@ dependencies:
     github: awsm-cr/awsm-component-ast
   awsm-wasm:
     github: awsm-cr/awsm-wasm
+  awsm-wat:
+    github: awsm-cr/awsm-wat
 
 license: MIT

@@ -1,5 +1,6 @@
 require "awsm-component-ast"
 require "awsm-wasm"
+require "awsm-wat"
 
 # Binary format of components.
 #
@@ -35,3 +36,15 @@ module Awsm::Component::Binary
 end
 
 require "./awsm/component/binary/*"
+
+# Text format of components.
+#
+# ```
+# component = Awsm::Component::Text::Parser.parse("(component)")
+# text = Awsm::Component::Text::Printer.print(component)
+# ```
+module Awsm::Component::Text
+end
+
+require "./awsm/component/text/index_space"
+require "./awsm/component/text/*"
