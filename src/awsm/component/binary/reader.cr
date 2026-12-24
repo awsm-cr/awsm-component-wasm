@@ -47,10 +47,9 @@ module Awsm::Component::Binary
 
     # Creates a new `ComponentReader` over the given raw `bytes`.
     #
-    # Wraps `bytes` in an `IO::Memory` stream and initializes the underlying
-    # `Awsm::Binary::Reader`.
+    # Reads directly from `bytes`, which must not be mutated while parsing.
     def initialize(bytes : Bytes)
-      super(IO::Memory.new(bytes))
+      super(bytes)
     end
 
     # Validates the 12-byte component binary preamble (magic, version, and layer).
