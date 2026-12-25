@@ -8,7 +8,7 @@ module Awsm::Component::Text
     def read(tokens : ::Awsm::Text::TokenStream) : AST::ExternName
       name = tokens.name
       attributes = {} of String => String
-      while tokens.peek.kind.left_paren? && DeclaredNames::ATTRIBUTES.includes?(tokens.peek(1).text)
+      while tokens.peek.kind.left_paren? && DeclaredNames.attribute?(tokens.peek(1))
         tokens.next
         keyword = tokens.next
         tokens.fail("duplicate #{keyword} attribute", keyword) if attributes.has_key?(keyword.text)

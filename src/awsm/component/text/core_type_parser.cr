@@ -99,7 +99,7 @@ module Awsm::Component::Text
     protected def declarations(into : Array(AST::CoreModuleDecl)) : Nil
       until @tokens.closing?
         @tokens.unexpected unless @tokens.next.kind.left_paren?
-        keyword = @tokens.next
+        keyword = @tokens.keyword_token
         case keyword.text
         when "import"
           module_name, name = @tokens.name, @tokens.name
@@ -126,7 +126,7 @@ module Awsm::Component::Text
     # Reads the type of an import or export of a module, `(sort id? type)`.
     private def extern_type : AST::CoreExternType
       @tokens.unexpected unless @tokens.next.kind.left_paren?
-      keyword = @tokens.next
+      keyword = @tokens.keyword_token
       @tokens.id?
       type = case keyword.text
              when "func"   then Import::FunctionImport.new(signature)

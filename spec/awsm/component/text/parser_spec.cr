@@ -188,3 +188,18 @@ describe Awsm::Component::Text::Parser do
     end
   end
 end
+
+describe "Keywords of the component text format" do
+  it "tells them from identifiers and strings with the same text" do
+    {
+      %[(component ($type (func)))],
+      %[(component (type ($func)))],
+      %[(component (import "i" ("func")))],
+      %[(component (import "i" (instance $i (export "f" (func)))) (alias $export $i "f" (func)))],
+      %[(component (core $module))],
+      %[(component (import "a" ($version-suffix "1") (func)))],
+    }.each do |source|
+      expect_raises(Awsm::Text::ParserError) { Awsm::Component::Text::Parser.parse(source) }
+    end
+  end
+end

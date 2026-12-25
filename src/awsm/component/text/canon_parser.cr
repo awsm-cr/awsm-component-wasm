@@ -16,7 +16,7 @@ module Awsm::Component::Text
 
     # Reads a definition of a core function, `lower ...` or a built-in.
     def core_function : AST::CoreFuncCanon
-      keyword = @tokens.next
+      keyword = @tokens.keyword_token
       @tokens.unexpected(keyword) unless keyword.kind.atom?
       case name = keyword.text
       when "lower"                      then AST::CanonLower.new(@scope.reference(:func), options)
@@ -78,7 +78,7 @@ module Awsm::Component::Text
         elsif @tokens.keyword?("async")
           conflict("canonical option `async` is specified more than once") if async
           async = true
-        elsif token.kind.left_paren? && (sort = CanonNames::OPTIONS[(name = @tokens.peek(1).text)]?)
+        elsif token.kind.left_paren? && @tokens.peek(1).kind.atom? && (sort = CanonNames::OPTIONS[(name = @tokens.peek(1).text)]?)
           conflict("canonical option `#{name}` is specified more than once") if indices.has_key?(name)
           @tokens.open(name)
           indices[name] = @scope.core_reference(sort)

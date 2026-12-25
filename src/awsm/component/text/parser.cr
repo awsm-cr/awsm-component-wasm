@@ -59,7 +59,7 @@ module Awsm::Component::Text
     private def definition : Nil
       return custom_section if @tokens.peek.kind.annotation?
       @tokens.unexpected unless @tokens.next.kind.left_paren?
-      keyword = @tokens.next
+      keyword = @tokens.keyword_token
       case keyword.text
       when "core"      then core_definition
       when "component" then nested_component
@@ -81,7 +81,7 @@ module Awsm::Component::Text
     end
 
     private def core_definition : Nil
-      keyword = @tokens.next
+      keyword = @tokens.keyword_token
       case keyword.text
       when "module"   then core_module
       when "instance" then core_instance

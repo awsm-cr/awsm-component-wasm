@@ -19,7 +19,7 @@ module Awsm::Component::Text
     # scope has emitted it already.
     def declaration(imports_allowed : Bool) : AST::Declaration?
       @tokens.unexpected unless @tokens.next.kind.left_paren?
-      keyword = @tokens.next
+      keyword = @tokens.keyword_token
       result = case keyword.text
                when "core"   then @core_types.definition?(@tokens.next) || @tokens.unexpected(@tokens.peek(-1))
                when "type"   then type_definition
@@ -49,7 +49,7 @@ module Awsm::Component::Text
 
     # Reads the rest of `(alias ...)`.
     def alias_definition : UInt32
-      keyword = @tokens.next
+      keyword = @tokens.keyword_token
       case keyword.text
       when "outer"
         sort = sort_after(2)

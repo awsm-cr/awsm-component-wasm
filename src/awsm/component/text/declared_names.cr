@@ -8,6 +8,11 @@ module Awsm::Component::Text
     # Clauses between the name of an import or export and what it is.
     ATTRIBUTES = {"implements", "version-suffix", "external-id"}
 
+    # Whether *token* starts such a clause.
+    def self.attribute?(token : ::Awsm::Text::Token) : Bool
+      token.kind.atom? && ATTRIBUTES.includes?(token.text)
+    end
+
     getter names = Set({AnySort, String}).new
 
     # Reads definitions up to the end of the scope that `tokens` is in, and goes
@@ -54,7 +59,7 @@ module Awsm::Component::Text
     end
 
     private def attribute?(position : Int32) : Bool
-      at(position) { ATTRIBUTES.includes?(@tokens.peek.text) }
+      at(position) { DeclaredNames.attribute?(@tokens.peek) }
     end
 
     # Adds the name of the clause whose keyword is at the position.

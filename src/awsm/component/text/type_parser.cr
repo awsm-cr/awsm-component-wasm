@@ -54,7 +54,7 @@ module Awsm::Component::Text
     private def defined_type : AST::DefinedValType
       @depth += 1
       @tokens.fail("types are nested too deeply") if @depth > MAX_DEPTH
-      keyword = @tokens.next
+      keyword = @tokens.keyword_token
       type = case keyword.text
              when "record"  then AST::RecordDef.new(fields("field"))
              when "variant" then AST::VariantDef.new(clauses("case") { AST::Case.new(@tokens.name, optional_type) })
