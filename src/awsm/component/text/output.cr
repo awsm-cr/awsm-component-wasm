@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # Writes indented clauses and the elements that all kinds of definitions share.
-  #
   # :nodoc:
+  # Writes indented clauses and the elements that all kinds of definitions share.
   class Output
     getter io : IO
     @depth = 0

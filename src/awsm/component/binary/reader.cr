@@ -1,8 +1,7 @@
 module Awsm::Component::Binary
+  # :nodoc:
   # Cursor over a part of the input. Every read checks its bounds and raises
   # `Awsm::Error::ParseError` with the offset in the whole input.
-  #
-  # :nodoc:
   class Reader
     @position = 0
 

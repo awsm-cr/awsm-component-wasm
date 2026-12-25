@@ -1,7 +1,6 @@
 module Awsm::Component::Binary
-  # Appends encoded items to a buffer.
-  #
   # :nodoc:
+  # Appends encoded items to a buffer.
   class Writer
     @io = IO::Memory.new
 

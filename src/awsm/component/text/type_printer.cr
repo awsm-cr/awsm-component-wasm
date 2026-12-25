@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # Writes types and what else can be part of them.
-  #
   # :nodoc:
+  # Writes types and what else can be part of them.
   class TypePrinter
     def initialize(@output : Output)
       @core = ::Awsm::Text::Printer.new(@output.io)

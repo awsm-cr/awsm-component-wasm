@@ -1,7 +1,6 @@
 module Awsm::Component::Binary
-  # Decodes canonical definitions.
-  #
   # :nodoc:
+  # Decodes canonical definitions.
   module CanonReader
     extend self
 

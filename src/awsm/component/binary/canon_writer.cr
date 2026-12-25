@@ -1,7 +1,6 @@
 module Awsm::Component::Binary
-  # Encodes canonical definitions.
-  #
   # :nodoc:
+  # Encodes canonical definitions.
   module CanonWriter
     extend self
 

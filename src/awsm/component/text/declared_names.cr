@@ -1,10 +1,9 @@
 module Awsm::Component::Text
+  # :nodoc:
   # Finds the names that the definitions of a scope introduce.
   #
   # Only names that are not known where they are used need this, to tell names
   # of a later definition from those of an outer scope and from unknown ones.
-  #
-  # :nodoc:
   class DeclaredNames
     # Clauses between the name of an import or export and what it is.
     ATTRIBUTES = {"implements", "version-suffix", "external-id"}

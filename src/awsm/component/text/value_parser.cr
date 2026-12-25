@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # Parses the constants of value definitions.
-  #
   # :nodoc:
+  # Parses the constants of value definitions.
   class ValueParser
     @tokens : ::Awsm::Text::TokenStream
 

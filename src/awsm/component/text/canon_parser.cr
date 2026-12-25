@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # Parses canonical definitions.
-  #
   # :nodoc:
+  # Parses canonical definitions.
   class CanonParser
     @tokens : ::Awsm::Text::TokenStream
 

@@ -1,7 +1,6 @@
 module Awsm::Component::Binary
-  # Encodes type definitions, and what else can occur within them.
-  #
   # :nodoc:
+  # Encodes type definitions, and what else can occur within them.
   module TypeWriter
     extend self
 

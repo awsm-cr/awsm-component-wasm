@@ -1,9 +1,8 @@
 module Awsm::Component::Text
+  # :nodoc:
   # Parses what component types and components have in common: type definitions
   # and aliases, which it adds to the scope, and declarations of imports and
   # exports.
-  #
-  # :nodoc:
   class DeclarationParser
     getter types : TypeParser
     getter core_types : CoreTypeParser

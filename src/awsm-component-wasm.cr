@@ -48,3 +48,10 @@ end
 
 require "./awsm/component/text/index_space"
 require "./awsm/component/text/*"
+
+# WebAssembly in pure Crystal, made of the shards at https://github.com/awsm-cr.
+module Awsm
+  # The WebAssembly Component Model.
+  module Component
+  end
+end

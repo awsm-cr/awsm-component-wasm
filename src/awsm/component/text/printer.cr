@@ -120,9 +120,8 @@ module Awsm::Component::Text
     end
   end
 
-  # Counts the definitions of a scope, for the comments that show their indices.
-  #
   # :nodoc:
+  # Counts the definitions of a scope, for the comments that show their indices.
   class Counter
     @counts = Hash(AnySort, UInt32).new(0_u32)
 

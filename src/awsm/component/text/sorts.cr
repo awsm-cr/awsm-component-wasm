@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # Reads and writes the names of sorts.
-  #
   # :nodoc:
+  # Reads and writes the names of sorts.
   module Sorts
     extend self
 

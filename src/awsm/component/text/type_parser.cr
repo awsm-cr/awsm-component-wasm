@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # Parses the types of a scope.
-  #
   # :nodoc:
+  # Parses the types of a scope.
   class TypeParser
     # Bounds the nesting of value types.
     MAX_DEPTH = 100

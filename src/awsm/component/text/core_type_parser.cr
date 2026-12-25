@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # Parses the core types of a scope.
-  #
   # :nodoc:
+  # Parses the core types of a scope.
   class CoreTypeParser
     private alias Import = ::Awsm::AST::Import
 

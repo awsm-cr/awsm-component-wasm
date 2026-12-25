@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # How the text format spells canonical built-ins.
-  #
   # :nodoc:
+  # How the text format spells canonical built-ins.
   module CanonNames
     alias Builtin = AST::SimpleBuiltin | AST::ThreadBuiltin | AST::TypedBuiltin | AST::CopyBuiltin | AST::CancelBuiltin |
                     AST::ErrorContextBuiltin | AST::WaitableSetBuiltin

@@ -1,11 +1,10 @@
 module Awsm::Component::Text
+  # :nodoc:
   # The index spaces of a component or of a type with definitions of its own.
   #
   # References to exports of instances and to definitions of outer scopes, as
   # well as inline types, turn into definitions that the scope emits before the
   # one that contains them.
-  #
-  # :nodoc:
   class Scope
     # Bounds the nesting of components and types.
     MAX_DEPTH = 100

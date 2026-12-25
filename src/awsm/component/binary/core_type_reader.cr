@@ -1,7 +1,6 @@
 module Awsm::Component::Binary
-  # Decodes core type definitions.
-  #
   # :nodoc:
+  # Decodes core type definitions.
   module CoreTypeReader
     extend self
 

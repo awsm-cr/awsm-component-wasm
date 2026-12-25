@@ -1,7 +1,6 @@
 module Awsm::Component::Binary
-  # Encodes core type definitions.
-  #
   # :nodoc:
+  # Encodes core type definitions.
   module CoreTypeWriter
     extend self
 

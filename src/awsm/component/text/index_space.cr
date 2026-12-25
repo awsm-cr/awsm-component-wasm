@@ -2,9 +2,8 @@ module Awsm::Component::Text
   # :nodoc:
   alias AnySort = AST::Sort | AST::CoreSort
 
-  # The definitions of one sort in a scope, and the names of those that have one.
-  #
   # :nodoc:
+  # The definitions of one sort in a scope, and the names of those that have one.
   class IndexSpace
     getter size = 0_u32
     getter names = {} of String => UInt32
@@ -16,9 +15,8 @@ module Awsm::Component::Text
     end
   end
 
-  # Lets the parser of core types find the types of a scope.
-  #
   # :nodoc:
+  # Lets the parser of core types find the types of a scope.
   class CoreTypeNames < ::Awsm::Text::NameSpace
     def initialize(@scope : Scope)
       super(@scope.tokens, "type")

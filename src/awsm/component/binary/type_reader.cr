@@ -1,9 +1,8 @@
 require "./core_type_reader"
 
 module Awsm::Component::Binary
-  # Decodes type definitions, and what else can occur within them.
-  #
   # :nodoc:
+  # Decodes type definitions, and what else can occur within them.
   module TypeReader
     extend self
 

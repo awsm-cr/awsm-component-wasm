@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # Reads the names of imports and exports.
-  #
   # :nodoc:
+  # Reads the names of imports and exports.
   module ExternNames
     extend self
 

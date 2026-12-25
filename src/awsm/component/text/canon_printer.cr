@@ -1,7 +1,6 @@
 module Awsm::Component::Text
-  # Writes canonical definitions.
-  #
   # :nodoc:
+  # Writes canonical definitions.
   class CanonPrinter
     def initialize(@output : Output, @types : TypePrinter)
     end
