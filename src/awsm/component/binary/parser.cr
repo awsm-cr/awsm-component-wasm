@@ -49,6 +49,7 @@ module Awsm::Component::Binary
     end
 
     private def definition(id : SectionId, reader : Reader) : AST::Definition
+      Work.spend(1)
       case id
       when .core_instance? then core_instance(reader)
       when .core_type?     then AST::CoreTypeDef.new(CoreTypeReader.type(reader))

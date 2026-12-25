@@ -117,6 +117,7 @@ module Awsm::Component::Binary
     def vector(& : -> T) : Array(T) forall T
       count = u32
       fail("unexpected end: length out of bounds") if count > remaining
+      Work.spend(count)
       Array(T).new(count) { yield }
     end
 
