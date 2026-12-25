@@ -27,7 +27,8 @@ module Awsm::Component::Text
       when "thread.spawn-ref"           then AST::CanonThreadSpawnRef.new(shared?, core_type)
       when "thread.spawn-indirect"
         AST::CanonThreadSpawnIndirect.new(shared?, core_type, @scope.core_reference(:table))
-      when "thread.available-parallelism" then AST::CanonThreadParallelism.new(shared?)
+        # The specification has a hyphen in the name, wasm-tools an underscore.
+      when "thread.available-parallelism", "thread.available_parallelism" then AST::CanonThreadParallelism.new(shared?)
       else
         builtin(CanonNames::BY_NAME[name]? || @tokens.unexpected(keyword))
       end
