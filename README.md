@@ -8,6 +8,7 @@ Parsers, encoder and printer for the binary and text formats of the **WebAssembl
 dependencies:
   awsm-component-wasm:
     github: awsm-cr/awsm-component-wasm
+    version: ~> 0.1.0
 ```
 
 ## Usage
