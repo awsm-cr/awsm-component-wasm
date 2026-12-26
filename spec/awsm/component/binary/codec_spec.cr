@@ -21,6 +21,14 @@ private def bytes(sections : String) : Bytes
   io.to_slice
 end
 
+private def leb(io : IO, value : Int32) : Nil
+  while value > 0x7f
+    io.write_byte((value & 0x7f | 0x80).to_u8)
+    value >>= 7
+  end
+  io.write_byte(value.to_u8)
+end
+
 private EXAMPLES = {
   "a custom section"  => component(AST::CustomSection.new("note", Bytes[1, 2])),
   "nested components" => component(component(component(AST::CustomSection.new("deep", Bytes.empty)))),
@@ -139,5 +147,26 @@ describe Awsm::Component::Binary do
         end
       end
     end
+  end
+
+  it "makes no room for elements that a nested sequence only claims to have" do
+    content = Bytes.new(100_000)
+    90.times do |depth|
+      io = IO::Memory.new
+      io.write_byte(0x41)
+      leb(io, content.size)
+      io.write_byte(1) unless depth == 0
+      io.write(content)
+      content = io.to_slice
+    end
+    io = IO::Memory.new
+    io.write(Binary::PREAMBLE)
+    io.write_byte(7)
+    leb(io, content.size + 1)
+    io.write_byte(1)
+    io.write(content)
+    before = GC.stats.total_bytes
+    expect_raises(Awsm::Error::Base) { Binary::Parser.parse(io.to_slice) }
+    (GC.stats.total_bytes - before).should be < 20_000_000
   end
 end

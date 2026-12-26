@@ -112,13 +112,19 @@ module Awsm::Component::Binary
       text
     end
 
+    # Elements to make room for before any was read. Sequences can be nested, and
+    # each may claim to be as long as the rest of the input.
+    private INITIAL_CAPACITY = 256
+
     # A length-prefixed sequence. Elements take at least a byte each, which
-    # bounds the length before anything is allocated.
+    # bounds the length.
     def vector(& : -> T) : Array(T) forall T
       count = u32
       fail("unexpected end: length out of bounds") if count > remaining
       Work.spend(count)
-      Array(T).new(count) { yield }
+      items = Array(T).new(Math.min(count, INITIAL_CAPACITY))
+      count.times { items << yield }
+      items
     end
 
     # An optional item, preceded by a byte telling whether it is there.

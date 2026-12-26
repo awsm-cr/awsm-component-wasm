@@ -23,6 +23,13 @@ private def it_rejects(what : String, fields : String, message : String, error =
   end
 end
 
+# Seconds of the processor that the block takes.
+private def effort(& : ->) : Float64
+  before = Process.times.utime
+  yield
+  Process.times.utime - before
+end
+
 describe Awsm::Component::Text::Parser do
   it "produces the binary format that Binary.md describes" do
     encode(%[(component (import "f" (func (param "x" u32))) (export "g" (func 0)))]).should eq(
@@ -201,5 +208,19 @@ describe "Keywords of the component text format" do
     }.each do |source|
       expect_raises(Awsm::Text::ParserError) { Awsm::Component::Text::Parser.parse(source) }
     end
+  end
+
+  it "takes time in proportion to the number of labels" do
+    labels = Array.new(20_000) { |index| "l#{index}" }
+    text = String.build do |text|
+      text << "(component (type (enum " << labels.map(&.inspect).join(' ') << ")) (type (variant"
+      labels.each { |label| text << %[ (case "#{label}")] }
+      text << ")) (type (list 0)) (type (list 1)) (value 2 (list"
+      labels.each { |label| text << %[(enum "#{label}")] }
+      text << ")) (value 3 (list"
+      labels.each { |label| text << %[(variant "#{label}")] }
+      text << ")))"
+    end
+    effort { parse(text) }.should be < 5
   end
 end

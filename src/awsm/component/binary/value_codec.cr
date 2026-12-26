@@ -18,11 +18,11 @@ module Awsm::Component::Binary
       when Types::PrimitiveType then primitive(reader, type.kind)
       when Types::RecordType    then list(type.fields) { |field| read(reader, field.type) }
       when Types::TupleType     then list(type.types) { |item| read(reader, item) }
-      when Types::VariantType   then variant(reader, type.cases.map(&.type))
-      when Types::UnionType     then variant(reader, type.cases.map(&.type.as(Types::ValueType?)))
-      when Types::EnumType      then variant(reader, Array(Types::ValueType?).new(type.labels.size, nil))
-      when Types::OptionType    then variant(reader, [nil, type.type] of Types::ValueType?)
-      when Types::ResultType    then variant(reader, [type.ok, type.error] of Types::ValueType?)
+      when Types::VariantType   then variant(reader, type.cases.size) { |index| type.cases[index].type }
+      when Types::UnionType     then variant(reader, type.cases.size) { |index| type.cases[index].type }
+      when Types::EnumType      then variant(reader, type.labels.size) { }
+      when Types::OptionType    then variant(reader, 2) { |index| type.type if index == 1 }
+      when Types::ResultType    then variant(reader, 2) { |index| index == 0 ? type.ok : type.error }
       when Types::FlagsType     then flags(reader, type.labels.size)
       when Types::ListType
         length = type.length
@@ -45,10 +45,11 @@ module Awsm::Component::Binary
       AST::LiteralList.new(types.map { |type| (yield type).as(AST::Literal) })
     end
 
-    private def variant(reader : Reader, cases : Array(Types::ValueType?)) : AST::LiteralCase
+    # The block returns the type of what comes with the case of an index.
+    private def variant(reader : Reader, cases : Int32, & : UInt32 -> Types::ValueType?) : AST::LiteralCase
       index = reader.u32
-      reader.fail("invalid case index #{index}") if index >= cases.size
-      AST::LiteralCase.new(index, cases[index].try { |type| read(reader, type) })
+      reader.fail("invalid case index #{index}") if index >= cases
+      AST::LiteralCase.new(index, (yield index).try { |type| read(reader, type) })
     end
 
     private def flags(reader : Reader, count : Int32) : AST::LiteralFlags

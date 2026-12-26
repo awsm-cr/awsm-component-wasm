@@ -26,10 +26,10 @@ module Awsm::Component::Text
       when Types::TupleType     then list("tuple") { type.types.map { |item| value(item).as(AST::Literal) } }
       when Types::ListType      then list(type)
       when Types::MapType       then map(type)
-      when Types::VariantType   then variant("variant", type.cases.map { |item| {item.name, item.type.as(Types::ValueType?)} })
-      when Types::UnionType     then variant("union", type.cases.map { |item| {item.name, item.type.as(Types::ValueType?)} })
+      when Types::VariantType   then variant("variant", type)
+      when Types::UnionType     then variant("union", type)
       when Types::EnumType
-        clause("enum") { AST::LiteralCase.new(label(type.labels)).as(AST::Literal) }
+        clause("enum") { AST::LiteralCase.new(label { |name| type.case_index(name) }).as(AST::Literal) }
       when Types::OptionType
         return AST::LiteralCase.new(0_u32) if @tokens.keyword?("none")
         payload = clause("some") { value(type.type) }
@@ -40,7 +40,7 @@ module Awsm::Component::Text
         expected = (ok ? type.ok : type.error) || mismatch(type)
         payload = clause(ok ? "ok" : "error") { value(expected) }
         AST::LiteralCase.new(ok ? 0_u32 : 1_u32, payload)
-      when Types::FlagsType then flags(type.labels)
+      when Types::FlagsType then flags(type)
       else                       mismatch(type)
       end
     end
@@ -82,25 +82,26 @@ module Awsm::Component::Text
       items
     end
 
-    private def label(labels : Array(String)) : UInt32
+    # Reads a label and returns its number, which the block finds.
+    private def label(& : String -> Int32?) : UInt32
       token = @tokens.peek
       name = @tokens.name
-      index = labels.index(name)
+      index = yield name
       raise ::Awsm::Error::ValidationError.new("#{@tokens.location(token)}: unknown label `#{name}`") unless index
       index.to_u32
     end
 
-    private def variant(keyword : String, cases : Array({String, Types::ValueType?})) : AST::Literal
+    private def variant(keyword : String, type : Types::VariantType | Types::UnionType) : AST::Literal
       clause(keyword) do
-        index = label(cases.map(&.first))
-        payload = cases[index][1].try { |type| value(type) }
+        index = label { |name| type.case_index(name) }
+        payload = type.cases[index].type.try { |type| value(type) }
         AST::LiteralCase.new(index, payload)
       end
     end
 
-    private def flags(labels : Array(String)) : AST::Literal
+    private def flags(type : Types::FlagsType) : AST::Literal
       bits = 0_u32
-      clause("flags") { until_closing { bits |= 1_u32 << label(labels) } }
+      clause("flags") { until_closing { bits |= 1_u32 << label { |name| type.labels.index(name) } } }
       AST::LiteralFlags.new(bits)
     end
 
